@@ -22,4 +22,5 @@ export interface GearItem {
   status: string;
   note: string;
   tags: string[];
+  image?: string;
 }

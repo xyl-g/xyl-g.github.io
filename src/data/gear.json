@@ -8,7 +8,8 @@
     "weightG": 910,
     "status": "主力",
     "note": "全画幅主力机身（含电池与存储卡约 910g）。",
-    "tags": ["机身", "全画幅", "Z 卡口"]
+    "tags": ["机身", "全画幅", "Z 卡口"],
+    "image": "https://imaging.nikon.com/imaging/lineup/mirrorless/z_8/img/product_01_01.jpg"
   },
   {
     "id": "nikkor-z-24-120",
@@ -19,7 +20,8 @@
     "weightG": 630,
     "status": "主力",
     "note": "全画幅恒定 f/4 标准变焦镜头，覆盖广角到中长焦。",
-    "tags": ["变焦", "Z 卡口", "S-Line"]
+    "tags": ["变焦", "Z 卡口", "S-Line"],
+    "image": "https://imaging.nikon.com/imaging/lineup/lens/z-mount/z_24-120mmf4s/img/product_01_01.jpg"
   },
   {
     "id": "nikkor-z-50-18",
@@ -30,7 +32,8 @@
     "weightG": 415,
     "status": "常备",
     "note": "S-Line 标准定焦镜头，兼顾画质与轻便。",
-    "tags": ["定焦", "Z 卡口", "S-Line"]
+    "tags": ["定焦", "Z 卡口", "S-Line"],
+    "image": "https://imaging.nikon.com/imaging/lineup/lens/z-mount/z_50mmf18s/img/product_01_01.jpg"
   },
   {
     "id": "fujifilm-xt30-iii",
@@ -41,7 +44,8 @@
     "weightG": 378,
     "status": "主力",
     "note": "轻量化 APS-C 机身（含电池与存储卡约 378g），适合日常与轻装随拍。",
-    "tags": ["机身", "APS-C", "X 卡口"]
+    "tags": ["机身", "APS-C", "X 卡口"],
+    "image": "https://eshop.fujifilm-x.com/media/catalog/product/e/s/eshop_x-t30iii_product_images_1140x1140_black_1.jpg?optimize=medium&bg-color=255,255,255&fit=bounds&height=700&width=700&canvas=700:700"
   },
   {
     "id": "fujinon-xc-35-f2",
@@ -52,6 +56,19 @@
     "weightG": 130,
     "status": "主力",
     "note": "等效约 53mm 轻量标准定焦，约 130g，小巧便携。",
-    "tags": ["定焦", "X 卡口", "轻量化"]
+    "tags": ["定焦", "X 卡口", "轻量化"],
+    "image": "https://fujifilm-x.b-cdn.net/wp-content/uploads/2020/01/xc35mmf2_main.jpg?width=1024&height=528"
+  },
+  {
+    "id": "dji-osmo-pocket-3",
+    "name": "DJI Osmo Pocket 3",
+    "brand": "DJI",
+    "category": "摄影",
+    "scenarios": ["摄影", "徒步", "轻量化", "日常"],
+    "weightG": 179,
+    "status": "主力",
+    "note": "1 英寸传感器口袋云台相机，三轴机械增稳，约 179g，适合徒步与日常视频记录。",
+    "tags": ["云台相机", "1 英寸", "视频"],
+    "image": "https://us.store.dji.com/cdn/shop/files/releasev083-main-034-osmo-pocket-3-v3-006-35d158a1f3d1a3a48ec4cf2220cfc426.png?v=1786098900&width=1200"
   }
 ]
