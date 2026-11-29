@@ -1,0 +1,574 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE, resolveMediaUrl } from '../lib/site';
+import { PROJECTS } from '../data/projects';
+import gearData from '../data/gear.json';
+import { formatDate, formatWeight, type GearItem } from '../utils/format';
+
+const allNotes = (await getCollection('notes', ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
+);
+const allHikes = (await getCollection('hikes', ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
+);
+
+const recentNotes = allNotes.slice(0, 3);
+const latestHike = allHikes[0];
+const totalHikeKm = allHikes.reduce((sum, h) => sum + h.data.distanceKm, 0);
+const totalElevationM = allHikes.reduce((sum, h) => sum + h.data.elevationGainM, 0);
+const gearList = gearData as GearItem[];
+const activeGear = gearList.filter((g) => g.status === '主力');
+const activeGearWeight = activeGear.reduce((sum, g) => sum + g.weightG, 0);
+const firesky = PROJECTS[0];
+---
+
+<BaseLayout>
+  <!-- Hero Section -->
+  <section class="hero glass">
+    <div class="hero-content">
+      <span class="pill pill--accent">
+        <span class="status-dot" aria-hidden="true"></span>
+        {SITE.handle} · Personal Observatory
+      </span>
+      <h1 class="hero-title">{SITE.tagline}</h1>
+      <p class="hero-desc">
+        这里是 {SITE.author} 的个人主页，用来长期安放摄影笔记、山野徒步轨迹、轻量化装备清单，以及我正在打磨的独立项目。
+      </p>
+      <div class="hero-actions">
+        <a href="/notes" class="btn btn--primary">浏览摄影与笔记</a>
+        <a href="/hikes" class="btn">查看徒步轨迹</a>
+        <a href="/gear" class="btn">打开装备库</a>
+      </div>
+    </div>
+
+    <div class="hero-stats">
+      <div class="stat-box">
+        <span class="stat-val font-mono">{allNotes.length}</span>
+        <span class="stat-label">篇记录与笔记</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-val font-mono">{totalHikeKm.toFixed(1)} km</span>
+        <span class="stat-label">累计徒步里程</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-val font-mono">+{totalElevationM} m</span>
+        <span class="stat-label">累计爬升海拔</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-val font-mono">{gearList.length}</span>
+        <span class="stat-label">件在册装备</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Featured Project: FireSky -->
+  <section class="block">
+    <div class="section-head">
+      <div>
+        <span class="section-kicker">Featured Project</span>
+        <h2 class="section-title">正在构建</h2>
+      </div>
+      <a href={SITE.githubUrl} target="_blank" rel="noopener noreferrer" class="section-link">
+        GitHub 主页 →
+      </a>
+    </div>
+
+    <article class="project-card glass glass-interactive">
+      <div class="project-glow" aria-hidden="true"></div>
+      <div class="project-main">
+        <div class="project-top">
+          <span class="pill pill--accent">{firesky.status}</span>
+          <span class="project-sub font-mono">{firesky.subtitle}</span>
+        </div>
+        <h3 class="project-name">{firesky.name}</h3>
+        <p class="project-desc">{firesky.description}</p>
+        <ul class="project-points">
+          {firesky.highlights.map((item) => <li>{item}</li>)}
+        </ul>
+        <div class="project-foot">
+          <div class="stack-row">
+            {firesky.stack.map((tech) => <span class="pill font-mono">{tech}</span>)}
+          </div>
+          {
+            firesky.repoUrl && (
+              <a
+                href={firesky.repoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn"
+              >
+                关注进展 ↗
+              </a>
+            )
+          }
+        </div>
+      </div>
+
+      <div class="project-visual">
+        <img
+          src="/images/cover-alpenglow.svg"
+          alt="FireSky 朝晚霞观测示意"
+          loading="lazy"
+        />
+        <div class="project-visual-caption glass-strong">
+          <span class="font-mono">ALPENGLOW ENGINE</span>
+          <span>云层分层 · 太阳高度角 · 端侧预报</span>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <!-- Recent Notes & Photography -->
+  <section class="block">
+    <div class="section-head">
+      <div>
+        <span class="section-kicker">Journal & Photography</span>
+        <h2 class="section-title">近期记录与摄影笔记</h2>
+      </div>
+      <a href="/notes" class="section-link">全部笔记 →</a>
+    </div>
+
+    {
+      recentNotes.length > 0 ? (
+        <div class="notes-grid">
+          {recentNotes.map((note) => (
+            <a href={`/notes/${note.id}`} class="note-card glass glass-interactive">
+              {note.data.cover && (
+                <div class="note-cover">
+                  <img
+                    src={resolveMediaUrl(note.data.cover)}
+                    alt={note.data.coverAlt || note.data.title}
+                    loading="lazy"
+                  />
+                  <span class="note-cat glass-strong">{note.data.category}</span>
+                </div>
+              )}
+              <div class="note-body">
+                <div class="note-meta font-mono">
+                  <span>{formatDate(note.data.date)}</span>
+                  {note.data.location && <span>· {note.data.location}</span>}
+                </div>
+                <h3 class="note-title">{note.data.title}</h3>
+                <p class="note-summary">{note.data.summary}</p>
+                {note.data.exif?.camera && (
+                  <div class="note-exif font-mono">
+                    {note.data.exif.camera}
+                    {note.data.exif.focalLength ? ` · ${note.data.exif.focalLength}` : ''}
+                    {note.data.exif.aperture ? ` · ${note.data.exif.aperture}` : ''}
+                  </div>
+                )}
+              </div>
+            </a>
+          ))}
+        </div>
+      ) : (
+        <div class="empty-card glass">
+          <span class="empty-title">暂无笔记</span>
+          <p class="empty-desc">第一篇摄影笔记或随笔就绪后，放到 <code>src/content/notes/</code> 就会自动展示在这里。</p>
+        </div>
+      )
+    }
+  </section>
+
+  <!-- Bento Row: Latest Hike + Gear Snapshot -->
+  <section class="block">
+    <div class="bento-two">
+      {
+        latestHike ? (
+          <a href={`/hikes/${latestHike.id}`} class="bento-card glass glass-interactive">
+            <div class="bento-head">
+              <span class="pill pill--alpine">最新徒步 · {latestHike.data.difficulty}</span>
+              <span class="font-mono bento-date">{formatDate(latestHike.data.date)}</span>
+            </div>
+            <h3 class="bento-title">{latestHike.data.title}</h3>
+            <p class="bento-desc">{latestHike.data.summary}</p>
+            <div class="hike-metrics font-mono">
+              <span>{latestHike.data.distanceKm} km</span>
+              <span>+{latestHike.data.elevationGainM} m</span>
+              <span>{latestHike.data.duration}</span>
+              <span>关联 {latestHike.data.gearIds.length} 件装备</span>
+            </div>
+          </a>
+        ) : (
+          <a href="/hikes" class="bento-card glass glass-interactive">
+            <div class="bento-head">
+              <span class="pill pill--alpine">徒步记录 · Trail Logs</span>
+              <span class="font-mono bento-date">0 条路线</span>
+            </div>
+            <h3 class="bento-title">山野轨迹待开启</h3>
+            <p class="bento-desc">
+              放入真实 GPX 轨迹并在 <code>src/content/hikes/</code> 新增记录后，这里会自动展示最新路线、海拔爬升与联动装备。
+            </p>
+            <div class="hike-metrics font-mono">
+              <span>支持 GPX 轨迹地图</span>
+              <span>交互海拔剖面 →</span>
+            </div>
+          </a>
+        )
+      }
+
+      <a href="/gear" class="bento-card glass glass-interactive">
+        <div class="bento-head">
+          <span class="pill pill--sky">装备库 · Gear Locker</span>
+          <span class="font-mono bento-date">在册 {gearList.length} 件</span>
+        </div>
+        <h3 class="bento-title">摄影与徒步装备清单</h3>
+        <p class="bento-desc">
+          按摄影、徒步、轻量化场景分类记录每件装备的克重与使用心得，支持自由勾选实时模拟背负总重。
+        </p>
+        <div class="hike-metrics font-mono">
+          <span>主力 {activeGear.length} 件</span>
+          <span>主力合计 {formatWeight(activeGearWeight)}</span>
+          <span>打开装备库 →</span>
+        </div>
+      </a>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .hero {
+    border-radius: 28px;
+    padding: clamp(1.6rem, 4vw, 2.8rem);
+    display: grid;
+    grid-template-columns: 1.45fr 1fr;
+    gap: 2rem;
+    align-items: end;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 9999px;
+    background: var(--accent);
+    box-shadow: 0 0 10px var(--accent);
+  }
+
+  .hero-title {
+    font-size: clamp(2rem, 4.3vw, 3.1rem);
+    margin-top: 1rem;
+    margin-bottom: 0.9rem;
+    letter-spacing: -0.02em;
+  }
+
+  .hero-desc {
+    margin: 0 0 1.5rem;
+    color: var(--text-secondary);
+    font-size: 1rem;
+    max-width: 54ch;
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+  }
+
+  .hero-stats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.75rem;
+  }
+
+  .stat-box {
+    padding: 1rem 1.05rem;
+    border-radius: 18px;
+    background: var(--code-bg);
+    border: 1px solid var(--glass-border);
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+
+  .stat-val {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .stat-label {
+    font-size: 0.78rem;
+    color: var(--text-tertiary);
+  }
+
+  .block {
+    margin-top: 3.6rem;
+  }
+
+  /* Project Showcase */
+  .project-card {
+    border-radius: 26px;
+    padding: clamp(1.35rem, 3vw, 2rem);
+    display: grid;
+    grid-template-columns: 1.25fr 0.95fr;
+    gap: 1.8rem;
+    align-items: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .project-glow {
+    position: absolute;
+    width: 340px;
+    height: 340px;
+    top: -120px;
+    right: 26%;
+    border-radius: 9999px;
+    background: radial-gradient(circle, var(--accent-soft) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .project-top {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.85rem;
+  }
+
+  .project-sub {
+    font-size: 0.78rem;
+    color: var(--text-tertiary);
+  }
+
+  .project-name {
+    font-size: clamp(1.45rem, 2.6vw, 1.9rem);
+    margin-bottom: 0.7rem;
+  }
+
+  .project-desc {
+    margin: 0 0 1rem;
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+  }
+
+  .project-points {
+    margin: 0 0 1.35rem;
+    padding-left: 1.1rem;
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+  }
+
+  .project-points li {
+    margin-bottom: 0.35rem;
+  }
+
+  .project-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .stack-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .project-visual {
+    position: relative;
+    border-radius: 18px;
+    overflow: hidden;
+    border: 1px solid var(--glass-border);
+    aspect-ratio: 16 / 11;
+  }
+
+  .project-visual img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .project-visual-caption {
+    position: absolute;
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    padding: 0.65rem 0.85rem;
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    font-size: 0.76rem;
+    color: var(--text-primary);
+  }
+
+  .project-visual-caption span:first-child {
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+  }
+
+  /* Notes Grid */
+  .notes-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.15rem;
+  }
+
+  .note-card {
+    border-radius: 22px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .note-cover {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    border-bottom: 1px solid var(--glass-border);
+  }
+
+  .note-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.45s ease;
+  }
+
+  .note-card:hover .note-cover img {
+    transform: scale(1.04);
+  }
+
+  .note-cat {
+    position: absolute;
+    top: 0.7rem;
+    left: 0.7rem;
+    padding: 0.24rem 0.65rem;
+    border-radius: 9999px;
+    font-size: 0.73rem;
+    font-weight: 500;
+  }
+
+  .note-body {
+    padding: 1.15rem 1.2rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+
+  .note-meta {
+    font-size: 0.75rem;
+    color: var(--text-tertiary);
+    margin-bottom: 0.45rem;
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+  }
+
+  .note-title {
+    font-size: 1.18rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .note-summary {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .note-exif {
+    margin-top: auto;
+    padding-top: 0.85rem;
+    font-size: 0.74rem;
+    color: var(--text-tertiary);
+  }
+
+  .empty-card {
+    border-radius: 22px;
+    padding: 2rem 1.6rem;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .empty-title {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .empty-desc {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+  }
+
+  /* Bento Two */
+  .bento-two {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.15rem;
+  }
+
+  .bento-card {
+    border-radius: 24px;
+    padding: 1.45rem 1.55rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .bento-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .bento-date {
+    font-size: 0.78rem;
+    color: var(--text-tertiary);
+  }
+
+  .bento-title {
+    font-size: 1.38rem;
+  }
+
+  .bento-desc {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+  }
+
+  .hike-metrics {
+    margin-top: auto;
+    padding-top: 0.7rem;
+    border-top: 1px solid var(--divider);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.9rem;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+  }
+
+  @media (max-width: 900px) {
+    .hero,
+    .project-card,
+    .bento-two {
+      grid-template-columns: 1fr;
+    }
+
+    .notes-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 620px) {
+    .notes-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

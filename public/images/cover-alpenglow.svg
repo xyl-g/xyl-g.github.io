@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" fill="none">
+  <defs>
+    <linearGradient id="sky" x1="600" y1="0" x2="600" y2="750" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1c2742" />
+      <stop offset="32%" stop-color="#4e466a" />
+      <stop offset="62%" stop-color="#c96b4b" />
+      <stop offset="84%" stop-color="#f1b47b" />
+      <stop offset="100%" stop-color="#f7d9b0" />
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(760 445) rotate(90) scale(240 480)">
+      <stop offset="0%" stop-color="#ffe5be" stop-opacity="0.85" />
+      <stop offset="55%" stop-color="#e98456" stop-opacity="0.32" />
+      <stop offset="100%" stop-color="#e98456" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="cloud1" x1="180" y1="220" x2="980" y2="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f4a47c" stop-opacity="0.1" />
+      <stop offset="45%" stop-color="#ffcf9e" stop-opacity="0.55" />
+      <stop offset="100%" stop-color="#d87556" stop-opacity="0.12" />
+    </linearGradient>
+    <linearGradient id="mtn1" x1="600" y1="440" x2="600" y2="750" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#413754" />
+      <stop offset="100%" stop-color="#1e2234" />
+    </linearGradient>
+    <linearGradient id="mtn2" x1="600" y1="510" x2="600" y2="750" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#222738" />
+      <stop offset="100%" stop-color="#10141f" />
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="750" fill="url(#sky)" />
+  <rect width="1200" height="750" fill="url(#glow)" />
+  <ellipse cx="520" cy="240" rx="440" ry="38" fill="url(#cloud1)" />
+  <ellipse cx="790" cy="305" rx="340" ry="26" fill="url(#cloud1)" opacity="0.72" />
+  <path d="M0 545L140 470L295 518L470 422L645 498L820 436L995 505L1200 452V750H0V545Z" fill="url(#mtn1)" opacity="0.88" />
+  <path d="M0 612L190 542L375 595L575 508L760 582L965 524L1200 586V750H0V612Z" fill="url(#mtn2)" />
+</svg>

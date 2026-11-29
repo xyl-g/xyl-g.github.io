@@ -1,0 +1,230 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { resolveMediaUrl } from '../../lib/site';
+import { formatDate } from '../../utils/format';
+
+const notes = (await getCollection('notes', ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
+);
+
+const categories = ['全部', '摄影笔记', '随笔', '技术记录'];
+---
+
+<BaseLayout title="笔记与摄影" description="摄影笔记、光线观测、随笔与技术记录。">
+  <section class="page-intro">
+    <span class="section-kicker">Journal & Photography</span>
+    <h1 class="page-title">记录与摄影笔记</h1>
+    <p class="page-desc">
+      收录光线与山野的拍摄笔记、器材取舍随笔，以及独立开发过程中的技术记录。图片路径支持通过统一图床前缀无缝迁移。
+    </p>
+  </section>
+
+  {
+    notes.length > 0 ? (
+      <>
+        <div class="filter-bar" role="tablist" aria-label="笔记分类筛选">
+          {categories.map((cat, idx) => (
+            <button
+              type="button"
+              class:list={['filter-chip', { 'is-active': idx === 0 }]}
+              data-note-filter={cat}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+
+        <div class="notes-grid" id="notes-list">
+          {notes.map((note) => (
+            <a
+              href={`/notes/${note.id}`}
+              class="note-card glass glass-interactive"
+              data-note-category={note.data.category}
+            >
+              {note.data.cover && (
+                <div class="note-cover">
+                  <img
+                    src={resolveMediaUrl(note.data.cover)}
+                    alt={note.data.coverAlt || note.data.title}
+                    loading="lazy"
+                  />
+                  <span class="note-cat glass-strong">{note.data.category}</span>
+                </div>
+              )}
+              <div class="note-body">
+                <div class="note-meta font-mono">
+                  <span>{formatDate(note.data.date)}</span>
+                  {note.data.location && <span>· {note.data.location}</span>}
+                </div>
+                <h2 class="note-title">{note.data.title}</h2>
+                <p class="note-summary">{note.data.summary}</p>
+                <div class="note-tags">
+                  {note.data.tags.map((tag) => <span class="pill">#{tag}</span>)}
+                </div>
+                {note.data.exif?.camera && (
+                  <div class="note-exif font-mono">
+                    {note.data.exif.camera}
+                    {note.data.exif.lens ? ` · ${note.data.exif.lens}` : ''}
+                  </div>
+                )}
+              </div>
+            </a>
+          ))}
+        </div>
+      </>
+    ) : (
+      <section class="empty-state glass">
+        <span class="pill pill--accent">暂无内容</span>
+        <h2 class="empty-title">还没有发布笔记或摄影记录</h2>
+        <p class="empty-desc">
+          在 <code>src/content/notes/</code> 下新建 <code>.md</code> 文件后，这里会自动按时间倒序展示，并支持分类筛选、EXIF 展示与图集灯箱。
+        </p>
+      </section>
+    )
+  }
+</BaseLayout>
+
+<script is:inline>
+  (function () {
+    const buttons = document.querySelectorAll('[data-note-filter]');
+    const cards = document.querySelectorAll('[data-note-category]');
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-note-filter');
+        buttons.forEach((b) => b.classList.toggle('is-active', b === btn));
+        cards.forEach((card) => {
+          const cat = card.getAttribute('data-note-category');
+          const show = target === '全部' || cat === target;
+          card.style.display = show ? 'flex' : 'none';
+        });
+      });
+    });
+  })();
+</script>
+
+<style>
+  .page-intro {
+    margin-bottom: 1.75rem;
+  }
+
+  .page-title {
+    font-size: clamp(1.9rem, 3.8vw, 2.7rem);
+    margin-bottom: 0.65rem;
+  }
+
+  .page-desc {
+    margin: 0;
+    color: var(--text-secondary);
+    max-width: 60ch;
+  }
+
+  .notes-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+
+  .note-card {
+    border-radius: 22px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .note-cover {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    border-bottom: 1px solid var(--glass-border);
+  }
+
+  .note-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.45s ease;
+  }
+
+  .note-card:hover .note-cover img {
+    transform: scale(1.03);
+  }
+
+  .note-cat {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    padding: 0.25rem 0.68rem;
+    border-radius: 9999px;
+    font-size: 0.74rem;
+    font-weight: 500;
+  }
+
+  .note-body {
+    padding: 1.25rem 1.35rem 1.35rem;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+
+  .note-meta {
+    font-size: 0.76rem;
+    color: var(--text-tertiary);
+    margin-bottom: 0.5rem;
+    display: flex;
+    gap: 0.4rem;
+  }
+
+  .note-title {
+    font-size: 1.3rem;
+    margin-bottom: 0.55rem;
+  }
+
+  .note-summary {
+    margin: 0 0 1rem;
+    color: var(--text-secondary);
+    font-size: 0.92rem;
+  }
+
+  .note-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: auto;
+  }
+
+  .note-exif {
+    margin-top: 0.9rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--divider);
+    font-size: 0.75rem;
+    color: var(--text-tertiary);
+  }
+
+  .empty-state {
+    border-radius: 24px;
+    padding: 3rem 1.8rem;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .empty-title {
+    font-size: 1.4rem;
+  }
+
+  .empty-desc {
+    margin: 0;
+    color: var(--text-secondary);
+    max-width: 52ch;
+    font-size: 0.92rem;
+  }
+
+  @media (max-width: 720px) {
+    .notes-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

@@ -1,0 +1,235 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { resolveMediaUrl } from '../../lib/site';
+import { formatDate } from '../../utils/format';
+
+const hikes = (await getCollection('hikes', ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
+);
+
+const totalKm = hikes.reduce((sum, h) => sum + h.data.distanceKm, 0);
+const totalGain = hikes.reduce((sum, h) => sum + h.data.elevationGainM, 0);
+---
+
+<BaseLayout title="徒步记录" description="山野徒步路线记录、GPX 轨迹地图、海拔剖面与关联装备清单。">
+  <section class="page-intro">
+    <span class="section-kicker">Trail Logs & GPX Tracks</span>
+    <h1 class="page-title">徒步记录</h1>
+    <p class="page-desc">
+      记录每一次山脊行走的里程、累计爬升、路况心得、GPX 轨迹，以及从装备库自动关联的本次背负清单。
+    </p>
+  </section>
+
+  <section class="trail-stats glass">
+    <div class="ts-item">
+      <span class="ts-val font-mono">{hikes.length}</span>
+      <span class="ts-label">已记录路线</span>
+    </div>
+    <div class="ts-item">
+      <span class="ts-val font-mono">{totalKm.toFixed(1)} km</span>
+      <span class="ts-label">累计行走里程</span>
+    </div>
+    <div class="ts-item">
+      <span class="ts-val font-mono">+{totalGain} m</span>
+      <span class="ts-label">累计海拔爬升</span>
+    </div>
+  </section>
+
+  {
+    hikes.length > 0 ? (
+      <div class="hikes-list">
+        {hikes.map((hike) => (
+          <a href={`/hikes/${hike.id}`} class="hike-card glass glass-interactive">
+            {hike.data.cover && (
+              <div class="hike-cover">
+                <img
+                  src={resolveMediaUrl(hike.data.cover)}
+                  alt={hike.data.title}
+                  loading="lazy"
+                />
+              </div>
+            )}
+            <div class="hike-body">
+              <div class="hike-top">
+                <span class="pill pill--alpine">{hike.data.difficulty}</span>
+                <span class="font-mono hike-date">
+                  {formatDate(hike.data.date)} · {hike.data.region}
+                </span>
+              </div>
+              <h2 class="hike-title">{hike.data.title}</h2>
+              <p class="hike-summary">{hike.data.summary}</p>
+              <div class="hike-metrics font-mono">
+                <span>里程 {hike.data.distanceKm} km</span>
+                <span>爬升 +{hike.data.elevationGainM} m</span>
+                <span>耗时 {hike.data.duration}</span>
+                {hike.data.gpxFile && <span class="has-gpx">含 GPX 轨迹</span>}
+              </div>
+            </div>
+          </a>
+        ))}
+      </div>
+    ) : (
+      <section class="empty-state glass">
+        <span class="pill pill--alpine">暂无路线</span>
+        <h2 class="empty-title">还没有记录徒步轨迹</h2>
+        <p class="empty-desc">
+          把 <code>.gpx</code> 文件放进 <code>public/gpx/</code>，并在 <code>src/content/hikes/</code> 新增一条 Markdown 路线记录，页面就会自动渲染交互地图、海拔剖面图和关联装备总重。
+        </p>
+      </section>
+    )
+  }
+</BaseLayout>
+
+<style>
+  .page-intro {
+    margin-bottom: 1.5rem;
+  }
+
+  .page-title {
+    font-size: clamp(1.9rem, 3.8vw, 2.7rem);
+    margin-bottom: 0.65rem;
+  }
+
+  .page-desc {
+    margin: 0;
+    color: var(--text-secondary);
+    max-width: 62ch;
+  }
+
+  .trail-stats {
+    border-radius: 22px;
+    padding: 1.2rem 1.5rem;
+    margin-bottom: 1.8rem;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .ts-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+
+  .ts-val {
+    font-size: 1.35rem;
+    font-weight: 600;
+    color: var(--alpine);
+  }
+
+  .ts-label {
+    font-size: 0.8rem;
+    color: var(--text-tertiary);
+  }
+
+  .hikes-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  .hike-card {
+    border-radius: 24px;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: 320px 1fr;
+  }
+
+  .hike-cover {
+    overflow: hidden;
+    border-right: 1px solid var(--glass-border);
+  }
+
+  .hike-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    min-height: 210px;
+    transition: transform 0.45s ease;
+  }
+
+  .hike-card:hover .hike-cover img {
+    transform: scale(1.04);
+  }
+
+  .hike-body {
+    padding: 1.35rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+
+  .hike-top {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    flex-wrap: wrap;
+  }
+
+  .hike-date {
+    font-size: 0.78rem;
+    color: var(--text-tertiary);
+  }
+
+  .hike-title {
+    font-size: 1.45rem;
+  }
+
+  .hike-summary {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 0.92rem;
+  }
+
+  .hike-metrics {
+    margin-top: auto;
+    padding-top: 0.8rem;
+    border-top: 1px solid var(--divider);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+  }
+
+  .has-gpx {
+    color: var(--alpine);
+  }
+
+  .empty-state {
+    border-radius: 24px;
+    padding: 3rem 1.8rem;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .empty-title {
+    font-size: 1.4rem;
+  }
+
+  .empty-desc {
+    margin: 0;
+    color: var(--text-secondary);
+    max-width: 54ch;
+    font-size: 0.92rem;
+  }
+
+  @media (max-width: 760px) {
+    .hike-card {
+      grid-template-columns: 1fr;
+    }
+
+    .hike-cover {
+      border-right: none;
+      border-bottom: 1px solid var(--glass-border);
+    }
+
+    .trail-stats {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

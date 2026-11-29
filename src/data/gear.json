@@ -1,0 +1,57 @@
+[
+  {
+    "id": "nikon-z8",
+    "name": "Nikon Z8",
+    "brand": "Nikon",
+    "category": "摄影",
+    "scenarios": ["摄影", "徒步"],
+    "weightG": 910,
+    "status": "主力",
+    "note": "全画幅主力机身（含电池与存储卡约 910g）。",
+    "tags": ["机身", "全画幅", "Z 卡口"]
+  },
+  {
+    "id": "nikkor-z-24-120",
+    "name": "NIKKOR Z 24-120mm f/4 S",
+    "brand": "Nikon",
+    "category": "摄影",
+    "scenarios": ["摄影", "徒步"],
+    "weightG": 630,
+    "status": "主力",
+    "note": "全画幅恒定 f/4 标准变焦镜头，覆盖广角到中长焦。",
+    "tags": ["变焦", "Z 卡口", "S-Line"]
+  },
+  {
+    "id": "nikkor-z-50-18",
+    "name": "NIKKOR Z 50mm f/1.8 S",
+    "brand": "Nikon",
+    "category": "摄影",
+    "scenarios": ["摄影", "日常"],
+    "weightG": 415,
+    "status": "常备",
+    "note": "S-Line 标准定焦镜头，兼顾画质与轻便。",
+    "tags": ["定焦", "Z 卡口", "S-Line"]
+  },
+  {
+    "id": "fujifilm-xt30-iii",
+    "name": "FUJIFILM X-T30 III",
+    "brand": "FUJIFILM",
+    "category": "摄影",
+    "scenarios": ["摄影", "轻量化", "日常"],
+    "weightG": 378,
+    "status": "主力",
+    "note": "轻量化 APS-C 机身（含电池与存储卡约 378g），适合日常与轻装随拍。",
+    "tags": ["机身", "APS-C", "X 卡口"]
+  },
+  {
+    "id": "fujinon-xc-35-f2",
+    "name": "FUJINON XC35mmF2",
+    "brand": "FUJIFILM",
+    "category": "摄影",
+    "scenarios": ["摄影", "轻量化", "日常"],
+    "weightG": 130,
+    "status": "主力",
+    "note": "等效约 53mm 轻量标准定焦，约 130g，小巧便携。",
+    "tags": ["定焦", "X 卡口", "轻量化"]
+  }
+]

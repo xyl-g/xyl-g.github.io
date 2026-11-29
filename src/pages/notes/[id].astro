@@ -1,0 +1,285 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Lightbox from '../../components/Lightbox.astro';
+import { resolveMediaUrl } from '../../lib/site';
+import { formatDate } from '../../utils/format';
+
+export async function getStaticPaths() {
+  const notes = await getCollection('notes', ({ data }) => !data.draft);
+  return notes.map((note) => ({
+    params: { id: note.id },
+    props: { note },
+  }));
+}
+
+const { note } = Astro.props;
+const { Content } = await render(note);
+const coverUrl = resolveMediaUrl(note.data.cover);
+const exif = note.data.exif;
+---
+
+<BaseLayout title={note.data.title} description={note.data.summary}>
+  <article class="article-shell">
+    <a href="/notes" class="back-link">← 返回笔记列表</a>
+
+    <header class="article-header glass">
+      <div class="article-meta">
+        <span class="pill pill--accent">{note.data.category}</span>
+        <span class="font-mono meta-text">{formatDate(note.data.date)}</span>
+        {note.data.location && <span class="meta-text">· {note.data.location}</span>}
+      </div>
+      <h1 class="article-title">{note.data.title}</h1>
+      <p class="article-summary">{note.data.summary}</p>
+      {
+        note.data.tags.length > 0 && (
+          <div class="tag-row">
+            {note.data.tags.map((tag) => <span class="pill">#{tag}</span>)}
+          </div>
+        )
+      }
+    </header>
+
+    {
+      coverUrl && (
+        <figure class="cover-frame glass">
+          <img
+            src={coverUrl}
+            alt={note.data.coverAlt || note.data.title}
+            data-lightbox-src={coverUrl}
+            data-lightbox-caption={note.data.coverAlt || note.data.title}
+            data-lightbox-exif={
+              exif
+                ? [exif.camera, exif.lens, exif.focalLength, exif.aperture, exif.shutter, exif.iso ? `ISO ${exif.iso}` : '']
+                    .filter(Boolean)
+                    .join(' · ')
+                : ''
+            }
+          />
+        </figure>
+      )
+    }
+
+    {
+      exif && (
+        <section class="exif-bar glass" aria-label="拍摄参数 EXIF">
+          {exif.camera && (
+            <div class="exif-item">
+              <span class="exif-k">Camera</span>
+              <span class="exif-v font-mono">{exif.camera}</span>
+            </div>
+          )}
+          {exif.lens && (
+            <div class="exif-item">
+              <span class="exif-k">Lens</span>
+              <span class="exif-v font-mono">{exif.lens}</span>
+            </div>
+          )}
+          {exif.focalLength && (
+            <div class="exif-item">
+              <span class="exif-k">Focal</span>
+              <span class="exif-v font-mono">{exif.focalLength}</span>
+            </div>
+          )}
+          {exif.aperture && (
+            <div class="exif-item">
+              <span class="exif-k">Aperture</span>
+              <span class="exif-v font-mono">{exif.aperture}</span>
+            </div>
+          )}
+          {exif.shutter && (
+            <div class="exif-item">
+              <span class="exif-k">Shutter</span>
+              <span class="exif-v font-mono">{exif.shutter}</span>
+            </div>
+          )}
+          {exif.iso && (
+            <div class="exif-item">
+              <span class="exif-k">ISO</span>
+              <span class="exif-v font-mono">{exif.iso}</span>
+            </div>
+          )}
+        </section>
+      )
+    }
+
+    <div class="article-body glass prose">
+      <Content />
+    </div>
+
+    {
+      note.data.gallery.length > 0 && (
+        <section class="gallery-section">
+          <div class="section-head">
+            <div>
+              <span class="section-kicker">Photo Gallery</span>
+              <h2 class="section-title">本篇图集（点击放大查看）</h2>
+            </div>
+          </div>
+          <div class="gallery-grid">
+            {note.data.gallery.map((photo) => {
+              const src = resolveMediaUrl(photo.src);
+              return (
+                <figure class="gallery-card glass glass-interactive">
+                  <img
+                    src={src}
+                    alt={photo.caption || note.data.title}
+                    loading="lazy"
+                    data-lightbox-src={src}
+                    data-lightbox-caption={photo.caption || ''}
+                    data-lightbox-exif={photo.exif || ''}
+                  />
+                  {(photo.caption || photo.exif) && (
+                    <figcaption class="gallery-cap">
+                      {photo.caption && <span>{photo.caption}</span>}
+                      {photo.exif && <span class="font-mono gallery-exif">{photo.exif}</span>}
+                    </figcaption>
+                  )}
+                </figure>
+              );
+            })}
+          </div>
+        </section>
+      )
+    }
+  </article>
+
+  <Lightbox />
+</BaseLayout>
+
+<style>
+  .article-shell {
+    max-width: 860px;
+    margin: 0 auto;
+  }
+
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.86rem;
+    color: var(--text-secondary);
+    margin-bottom: 1.15rem;
+  }
+
+  .back-link:hover {
+    color: var(--accent);
+  }
+
+  .article-header {
+    border-radius: 26px;
+    padding: clamp(1.4rem, 3.5vw, 2.2rem);
+    margin-bottom: 1.25rem;
+  }
+
+  .article-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.9rem;
+  }
+
+  .meta-text {
+    font-size: 0.82rem;
+    color: var(--text-tertiary);
+  }
+
+  .article-title {
+    font-size: clamp(1.75rem, 3.6vw, 2.5rem);
+    margin-bottom: 0.75rem;
+  }
+
+  .article-summary {
+    margin: 0 0 1.1rem;
+    color: var(--text-secondary);
+    font-size: 1rem;
+  }
+
+  .tag-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .cover-frame {
+    margin: 0 0 1.25rem;
+    padding: 0.65rem;
+    border-radius: 24px;
+    overflow: hidden;
+  }
+
+  .cover-frame img {
+    width: 100%;
+    border-radius: 18px;
+    cursor: zoom-in;
+  }
+
+  .exif-bar {
+    border-radius: 20px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.25rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 0.85rem;
+  }
+
+  .exif-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+
+  .exif-k {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-tertiary);
+  }
+
+  .exif-v {
+    font-size: 0.85rem;
+    color: var(--text-primary);
+  }
+
+  .article-body {
+    border-radius: 26px;
+    padding: clamp(1.4rem, 3.5vw, 2.4rem);
+  }
+
+  .gallery-section {
+    margin-top: 2.5rem;
+  }
+
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1rem;
+  }
+
+  .gallery-card {
+    margin: 0;
+    border-radius: 20px;
+    overflow: hidden;
+  }
+
+  .gallery-card img {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    cursor: zoom-in;
+  }
+
+  .gallery-cap {
+    padding: 0.85rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    font-size: 0.84rem;
+    color: var(--text-secondary);
+  }
+
+  .gallery-exif {
+    font-size: 0.74rem;
+    color: var(--text-tertiary);
+  }
+</style>

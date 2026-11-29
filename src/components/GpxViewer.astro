@@ -1,0 +1,364 @@
+---
+interface Props {
+  gpxFile: string;
+  title?: string;
+}
+
+const { gpxFile, title = '轨迹地图' } = Astro.props;
+---
+
+<section class="gpx-panel glass" data-gpx-viewer data-gpx-url={gpxFile}>
+  <div class="gpx-head">
+    <div>
+      <span class="section-kicker">GPX Track & Elevation</span>
+      <h2 class="gpx-title">{title}</h2>
+    </div>
+    <div class="gpx-actions">
+      <span class="gpx-badge font-mono" data-gpx-summary>解析轨迹中…</span>
+      <a href={gpxFile} download class="pill">下载 GPX</a>
+    </div>
+  </div>
+
+  <div class="gpx-map-wrap">
+    <div class="gpx-map" data-gpx-map aria-label="交互式徒步轨迹地图"></div>
+    <svg class="gpx-svg-fallback" data-gpx-fallback viewBox="0 0 800 340" aria-hidden="true"></svg>
+  </div>
+
+  <div class="gpx-ele-wrap">
+    <div class="gpx-ele-head">
+      <span class="gpx-ele-label">海拔剖面图（悬停查看里程与海拔）</span>
+      <span class="gpx-ele-readout font-mono" data-gpx-readout>—</span>
+    </div>
+    <svg class="gpx-ele-svg" data-gpx-elevation viewBox="0 0 800 170" preserveAspectRatio="none"></svg>
+  </div>
+</section>
+
+<script is:inline>
+  (function () {
+    const viewers = document.querySelectorAll('[data-gpx-viewer]');
+    if (!viewers.length) return;
+
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const toRad = (d) => (d * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function parseGpx(xmlText) {
+      const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
+      const trkpts = Array.from(doc.querySelectorAll('trkpt'));
+      const points = [];
+      let totalDist = 0;
+      let gain = 0;
+
+      trkpts.forEach((pt, i) => {
+        const lat = parseFloat(pt.getAttribute('lat') || '0');
+        const lon = parseFloat(pt.getAttribute('lon') || '0');
+        const eleNode = pt.querySelector('ele');
+        const ele = eleNode ? parseFloat(eleNode.textContent || '0') : 0;
+
+        if (i > 0) {
+          const prev = points[i - 1];
+          totalDist += haversineKm(prev.lat, prev.lon, lat, lon);
+          const diff = ele - prev.ele;
+          if (diff > 0) gain += diff;
+        }
+        points.push({ lat, lon, ele, dist: totalDist });
+      });
+
+      const eles = points.map((p) => p.ele);
+      return {
+        points,
+        totalDist,
+        gain,
+        minEle: eles.length ? Math.min(...eles) : 0,
+        maxEle: eles.length ? Math.max(...eles) : 0,
+      };
+    }
+
+    function renderFallbackTrack(svgEl, points) {
+      if (!points.length) return;
+      svgEl.style.display = 'block';
+      const lats = points.map((p) => p.lat);
+      const lons = points.map((p) => p.lon);
+      const minLat = Math.min(...lats);
+      const maxLat = Math.max(...lats);
+      const minLon = Math.min(...lons);
+      const maxLon = Math.max(...lons);
+      const pad = 42;
+      const w = 800 - pad * 2;
+      const h = 340 - pad * 2;
+      const lonSpan = maxLon - minLon || 0.001;
+      const latSpan = maxLat - minLat || 0.001;
+
+      const coords = points.map((p) => {
+        const x = pad + ((p.lon - minLon) / lonSpan) * w;
+        const y = pad + (1 - (p.lat - minLat) / latSpan) * h;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      });
+
+      const start = coords[0].split(',');
+      const end = coords[coords.length - 1].split(',');
+      svgEl.innerHTML = `
+        <polyline points="${coords.join(' ')}" fill="none" stroke="var(--alpine)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+        <circle cx="${start[0]}" cy="${start[1]}" r="6" fill="var(--accent)" />
+        <circle cx="${end[0]}" cy="${end[1]}" r="5" fill="var(--alpine)" stroke="white" stroke-width="2" />
+      `;
+    }
+
+    function renderElevation(svgEl, readoutEl, data, onHoverPoint) {
+      const { points, totalDist, minEle, maxEle } = data;
+      if (points.length < 2) return;
+
+      const W = 800;
+      const H = 170;
+      const padX = 12;
+      const padTop = 18;
+      const padBottom = 20;
+      const spanDist = totalDist || 1;
+      const spanEle = maxEle - minEle || 1;
+
+      const xy = points.map((p) => {
+        const x = padX + (p.dist / spanDist) * (W - padX * 2);
+        const y = padTop + (1 - (p.ele - minEle) / spanEle) * (H - padTop - padBottom);
+        return { x, y, ...p };
+      });
+
+      const linePath = xy.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+      const areaPath = `${linePath} L${xy[xy.length - 1].x.toFixed(1)},${H - padBottom} L${xy[0].x.toFixed(1)},${H - padBottom} Z`;
+
+      svgEl.innerHTML = `
+        <defs>
+          <linearGradient id="eleFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="var(--alpine)" stop-opacity="0.34" />
+            <stop offset="100%" stop-color="var(--alpine)" stop-opacity="0.02" />
+          </linearGradient>
+        </defs>
+        <path d="${areaPath}" fill="url(#eleFill)" />
+        <path d="${linePath}" fill="none" stroke="var(--alpine)" stroke-width="2.5" stroke-linejoin="round" />
+        <line id="ele-guide" x1="0" y1="${padTop}" x2="0" y2="${H - padBottom}" stroke="var(--accent)" stroke-width="1.2" stroke-dasharray="4 4" opacity="0" />
+        <circle id="ele-dot" cx="0" cy="0" r="5" fill="var(--accent)" stroke="white" stroke-width="2" opacity="0" />
+      `;
+
+      const guide = svgEl.querySelector('#ele-guide');
+      const dot = svgEl.querySelector('#ele-dot');
+
+      readoutEl.textContent = `最低 ${Math.round(minEle)} m · 最高 ${Math.round(maxEle)} m`;
+
+      svgEl.addEventListener('mousemove', (e) => {
+        const rect = svgEl.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        const targetDist = ratio * totalDist;
+        let nearest = xy[0];
+        let best = Infinity;
+        for (const p of xy) {
+          const d = Math.abs(p.dist - targetDist);
+          if (d < best) {
+            best = d;
+            nearest = p;
+          }
+        }
+        if (guide && dot) {
+          guide.setAttribute('x1', nearest.x.toFixed(1));
+          guide.setAttribute('x2', nearest.x.toFixed(1));
+          guide.setAttribute('opacity', '1');
+          dot.setAttribute('cx', nearest.x.toFixed(1));
+          dot.setAttribute('cy', nearest.y.toFixed(1));
+          dot.setAttribute('opacity', '1');
+        }
+        readoutEl.textContent = `${nearest.dist.toFixed(2)} km · ${Math.round(nearest.ele)} m`;
+        if (onHoverPoint) onHoverPoint(nearest);
+      });
+
+      svgEl.addEventListener('mouseleave', () => {
+        if (guide && dot) {
+          guide.setAttribute('opacity', '0');
+          dot.setAttribute('opacity', '0');
+        }
+        readoutEl.textContent = `最低 ${Math.round(minEle)} m · 最高 ${Math.round(maxEle)} m`;
+      });
+    }
+
+    function loadLeaflet() {
+      return new Promise((resolve, reject) => {
+        if (window.L) return resolve(window.L);
+        const css = document.createElement('link');
+        css.rel = 'stylesheet';
+        css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+        document.head.appendChild(css);
+
+        const script = document.createElement('script');
+        script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+        script.async = true;
+        script.onload = () => resolve(window.L);
+        script.onerror = reject;
+        document.head.appendChild(script);
+      });
+    }
+
+    viewers.forEach(async (viewer) => {
+      const url = viewer.getAttribute('data-gpx-url');
+      const mapEl = viewer.querySelector('[data-gpx-map]');
+      const fallbackEl = viewer.querySelector('[data-gpx-fallback]');
+      const eleEl = viewer.querySelector('[data-gpx-elevation]');
+      const readoutEl = viewer.querySelector('[data-gpx-readout]');
+      const summaryEl = viewer.querySelector('[data-gpx-summary]');
+      if (!url || !mapEl || !eleEl || !readoutEl || !summaryEl) return;
+
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('GPX fetch failed');
+        const text = await res.text();
+        const data = parseGpx(text);
+
+        summaryEl.textContent = `${data.totalDist.toFixed(1)} km · +${Math.round(data.gain)} m · ${data.points.length} pts`;
+
+        let hoverMarker = null;
+
+        try {
+          const L = await loadLeaflet();
+          const map = L.map(mapEl, { scrollWheelZoom: false });
+          const getTileUrl = (theme) =>
+            theme === 'dark'
+              ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+              : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+
+          const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+          let tileLayer = L.tileLayer(getTileUrl(currentTheme), {
+            attribution: '&copy; OpenStreetMap &copy; CARTO',
+            maxZoom: 18,
+          }).addTo(map);
+
+          window.addEventListener('xyl-theme-change', (ev) => {
+            const nextTheme = ev.detail?.theme || 'light';
+            tileLayer.setUrl(getTileUrl(nextTheme));
+          });
+
+          const latlngs = data.points.map((p) => [p.lat, p.lon]);
+          const polyline = L.polyline(latlngs, {
+            color: '#2e9e77',
+            weight: 4,
+            opacity: 0.92,
+          }).addTo(map);
+          map.fitBounds(polyline.getBounds(), { padding: [26, 26] });
+
+          L.circleMarker(latlngs[0], {
+            radius: 6,
+            color: '#fff',
+            weight: 2,
+            fillColor: '#d9653b',
+            fillOpacity: 1,
+          }).addTo(map);
+
+          hoverMarker = L.circleMarker(latlngs[0], {
+            radius: 6,
+            color: '#fff',
+            weight: 2,
+            fillColor: '#eb845c',
+            fillOpacity: 1,
+          });
+
+          renderElevation(eleEl, readoutEl, data, (pt) => {
+            if (!map.hasLayer(hoverMarker)) hoverMarker.addTo(map);
+            hoverMarker.setLatLng([pt.lat, pt.lon]);
+          });
+        } catch (_) {
+          mapEl.style.display = 'none';
+          renderFallbackTrack(fallbackEl, data.points);
+          renderElevation(eleEl, readoutEl, data, null);
+        }
+      } catch (_) {
+        summaryEl.textContent = 'GPX 加载失败';
+      }
+    });
+  })();
+</script>
+
+<style>
+  .gpx-panel {
+    border-radius: 24px;
+    padding: 1.35rem;
+    margin: 2rem 0;
+  }
+
+  .gpx-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+  }
+
+  .gpx-title {
+    font-size: 1.3rem;
+  }
+
+  .gpx-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+  }
+
+  .gpx-badge {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    padding: 0.28rem 0.7rem;
+    border-radius: 9999px;
+    background: var(--code-bg);
+  }
+
+  .gpx-map-wrap {
+    position: relative;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid var(--glass-border);
+    background: var(--code-bg);
+  }
+
+  .gpx-map {
+    width: 100%;
+    height: 340px;
+    z-index: 1;
+  }
+
+  .gpx-svg-fallback {
+    display: none;
+    width: 100%;
+    height: 300px;
+  }
+
+  .gpx-ele-wrap {
+    margin-top: 1rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--divider);
+  }
+
+  .gpx-ele-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.45rem;
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+  }
+
+  .gpx-ele-readout {
+    color: var(--accent);
+    font-size: 0.8rem;
+  }
+
+  .gpx-ele-svg {
+    width: 100%;
+    height: 140px;
+    display: block;
+    cursor: crosshair;
+  }
+</style>

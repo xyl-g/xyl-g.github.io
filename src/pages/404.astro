@@ -1,0 +1,35 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="页面未找到">
+  <section class="not-found glass">
+    <span class="pill pill--accent font-mono">404</span>
+    <h1 class="nf-title">这片山脊还没有路</h1>
+    <p class="nf-desc">你访问的页面可能已移动或尚未创建，可以回到首页继续浏览。</p>
+    <a href="/" class="btn btn--primary">返回首页</a>
+  </section>
+</BaseLayout>
+
+<style>
+  .not-found {
+    max-width: 520px;
+    margin: 4rem auto;
+    padding: 2.6rem 2rem;
+    border-radius: 28px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.9rem;
+  }
+
+  .nf-title {
+    font-size: 1.9rem;
+  }
+
+  .nf-desc {
+    margin: 0 0 0.5rem;
+    color: var(--text-secondary);
+  }
+</style>

@@ -1,0 +1,277 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import GpxViewer from '../../components/GpxViewer.astro';
+import gearData from '../../data/gear.json';
+import { formatDate, formatWeight, type GearItem } from '../../utils/format';
+
+export async function getStaticPaths() {
+  const hikes = await getCollection('hikes', ({ data }) => !data.draft);
+  return hikes.map((hike) => ({
+    params: { id: hike.id },
+    props: { hike },
+  }));
+}
+
+const { hike } = Astro.props;
+const { Content } = await render(hike);
+const gearMap = new Map((gearData as GearItem[]).map((item) => [item.id, item]));
+const linkedGear = hike.data.gearIds
+  .map((id) => gearMap.get(id))
+  .filter((item): item is GearItem => Boolean(item));
+const totalPackWeight = linkedGear.reduce((sum, item) => sum + item.weightG, 0);
+---
+
+<BaseLayout title={hike.data.title} description={hike.data.summary}>
+  <article class="hike-shell">
+    <a href="/hikes" class="back-link">← 返回徒步记录</a>
+
+    <header class="hike-header glass">
+      <div class="hike-meta">
+        <span class="pill pill--alpine">{hike.data.difficulty}</span>
+        {hike.data.season && <span class="pill">{hike.data.season}</span>}
+        <span class="font-mono meta-text">{formatDate(hike.data.date)} · {hike.data.region}</span>
+      </div>
+      <h1 class="hike-title">{hike.data.title}</h1>
+      <p class="hike-summary">{hike.data.summary}</p>
+
+      <div class="metrics-grid font-mono">
+        <div class="metric-cell">
+          <span class="mk">里程</span>
+          <span class="mv">{hike.data.distanceKm} km</span>
+        </div>
+        <div class="metric-cell">
+          <span class="mk">累计爬升</span>
+          <span class="mv">+{hike.data.elevationGainM} m</span>
+        </div>
+        {hike.data.maxElevationM && (
+          <div class="metric-cell">
+            <span class="mk">最高海拔</span>
+            <span class="mv">{hike.data.maxElevationM} m</span>
+          </div>
+        )}
+        <div class="metric-cell">
+          <span class="mk">总耗时</span>
+          <span class="mv">{hike.data.duration}</span>
+        </div>
+      </div>
+    </header>
+
+    {hike.data.gpxFile && <GpxViewer gpxFile={hike.data.gpxFile} title="交互轨迹与海拔剖面" />}
+
+    {
+      hike.data.highlights.length > 0 && (
+        <section class="highlights-card glass">
+          <span class="section-kicker">Route Highlights</span>
+          <ul class="highlights-list">
+            {hike.data.highlights.map((h) => <li>{h}</li>)}
+          </ul>
+        </section>
+      )
+    }
+
+    <div class="hike-body glass prose">
+      <Content />
+    </div>
+
+    {
+      linkedGear.length > 0 && (
+        <section class="linked-gear glass">
+          <div class="lg-head">
+            <div>
+              <span class="section-kicker">Linked Pack List</span>
+              <h2 class="lg-title">本次携带装备（联动装备库）</h2>
+            </div>
+            <div class="lg-total font-mono">
+              共 {linkedGear.length} 件 · 合计 {formatWeight(totalPackWeight)}
+            </div>
+          </div>
+
+          <div class="lg-grid">
+            {linkedGear.map((item) => (
+              <div class="lg-item">
+                <div>
+                  <span class="lg-cat">{item.category}</span>
+                  <div class="lg-name">{item.name}</div>
+                </div>
+                <span class="lg-weight font-mono">{formatWeight(item.weightG)}</span>
+              </div>
+            ))}
+          </div>
+
+          <div class="lg-foot">
+            <a href="/gear" class="section-link">前往装备库查看全部与模拟打包 →</a>
+          </div>
+        </section>
+      )
+    }
+  </article>
+</BaseLayout>
+
+<style>
+  .hike-shell {
+    max-width: 880px;
+    margin: 0 auto;
+  }
+
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.86rem;
+    color: var(--text-secondary);
+    margin-bottom: 1.15rem;
+  }
+
+  .back-link:hover {
+    color: var(--accent);
+  }
+
+  .hike-header {
+    border-radius: 26px;
+    padding: clamp(1.4rem, 3.5vw, 2.2rem);
+  }
+
+  .hike-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.9rem;
+  }
+
+  .meta-text {
+    font-size: 0.82rem;
+    color: var(--text-tertiary);
+  }
+
+  .hike-title {
+    font-size: clamp(1.8rem, 3.6vw, 2.55rem);
+    margin-bottom: 0.7rem;
+  }
+
+  .hike-summary {
+    margin: 0 0 1.4rem;
+    color: var(--text-secondary);
+  }
+
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 0.75rem;
+  }
+
+  .metric-cell {
+    padding: 0.85rem 1rem;
+    border-radius: 16px;
+    background: var(--code-bg);
+    border: 1px solid var(--glass-border);
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+
+  .mk {
+    font-size: 0.72rem;
+    color: var(--text-tertiary);
+  }
+
+  .mv {
+    font-size: 1.12rem;
+    font-weight: 600;
+    color: var(--alpine);
+  }
+
+  .highlights-card {
+    border-radius: 22px;
+    padding: 1.25rem 1.45rem;
+    margin: 1.25rem 0;
+  }
+
+  .highlights-list {
+    margin: 0.5rem 0 0;
+    padding-left: 1.2rem;
+    color: var(--text-secondary);
+  }
+
+  .highlights-list li {
+    margin-bottom: 0.35rem;
+  }
+
+  .hike-body {
+    border-radius: 26px;
+    padding: clamp(1.4rem, 3.5vw, 2.3rem);
+    margin: 1.25rem 0;
+  }
+
+  .linked-gear {
+    border-radius: 24px;
+    padding: 1.4rem 1.55rem;
+    margin-top: 1.5rem;
+  }
+
+  .lg-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.15rem;
+  }
+
+  .lg-title {
+    font-size: 1.3rem;
+  }
+
+  .lg-total {
+    font-size: 0.86rem;
+    color: var(--accent);
+    padding: 0.32rem 0.78rem;
+    border-radius: 9999px;
+    background: var(--accent-soft);
+  }
+
+  .lg-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.7rem;
+  }
+
+  .lg-item {
+    padding: 0.8rem 1rem;
+    border-radius: 14px;
+    background: var(--code-bg);
+    border: 1px solid var(--glass-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .lg-cat {
+    font-size: 0.72rem;
+    color: var(--text-tertiary);
+  }
+
+  .lg-name {
+    font-size: 0.92rem;
+    font-weight: 500;
+  }
+
+  .lg-weight {
+    font-size: 0.84rem;
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+
+  .lg-foot {
+    margin-top: 1.1rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--divider);
+  }
+
+  @media (max-width: 640px) {
+    .lg-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
