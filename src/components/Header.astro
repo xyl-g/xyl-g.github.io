@@ -36,15 +36,6 @@ function isActive(href: string): boolean {
             </a>
           ))
         }
-        <a
-          href="https://xyl-g.github.io/FireSky/"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="nav-link nav-link--firesky"
-          title="打开 FireSky 朝晚霞观测台"
-        >
-          FireSky<span class="ext-arrow" aria-hidden="true">↗</span>
-        </a>
       </div>
 
       <div class="nav-actions">
@@ -124,10 +115,10 @@ function isActive(href: string): boolean {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
+    gap: 1.25rem;
     padding: 0.42rem 0.52rem 0.42rem 0.95rem;
     border-radius: 9999px;
-    width: min(100%, 680px);
+    width: min(100%, 620px);
   }
 
   .brand {
@@ -170,26 +161,6 @@ function isActive(href: string): boolean {
   .nav-link.is-active {
     color: var(--text-primary);
     background: var(--accent-soft);
-  }
-
-  .nav-link--firesky {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.2rem;
-    color: var(--accent);
-    border: 1px solid var(--accent-border);
-    background: var(--accent-soft);
-    margin-left: 0.2rem;
-  }
-
-  .nav-link--firesky:hover {
-    color: var(--accent);
-    filter: brightness(1.06);
-  }
-
-  .ext-arrow {
-    font-size: 0.74em;
-    opacity: 0.85;
   }
 
   .nav-actions {
