@@ -79,66 +79,70 @@ const firesky = PROJECTS[0];
       </a>
     </div>
 
-    <article class="project-card glass glass-interactive">
-      <div class="project-glow" aria-hidden="true"></div>
-      <div class="project-main">
-        <div class="project-top">
-          <span class="pill pill--accent">{firesky.status}</span>
-          <span class="project-sub font-mono">{firesky.subtitle}</span>
-        </div>
-        <h3 class="project-name">{firesky.name}</h3>
-        <p class="project-desc">{firesky.description}</p>
-        <ul class="project-points">
-          {firesky.highlights.map((item) => <li>{item}</li>)}
-        </ul>
-        <div class="project-foot">
-          <div class="stack-row">
-            {firesky.stack.map((tech) => <span class="pill font-mono">{tech}</span>)}
-          </div>
-          <div class="project-cta">
-            {firesky.liveUrl && (
-              <a
-                href={firesky.liveUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn btn--primary"
-              >
-                立即访问 ↗
-              </a>
-            )}
-            {firesky.repoUrl && (
-              <a
-                href={firesky.repoUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn"
-              >
-                GitHub
-              </a>
-            )}
-          </div>
-        </div>
-      </div>
+    <div class="projects-stack">
+      {PROJECTS.map((project) => {
+        const primaryUrl = project.liveUrl || project.repoUrl;
+        const badgeClass = project.accent === 'sky' ? 'pill pill--sky' : 'pill pill--accent';
+        return (
+          <article class:list={['project-card', 'glass', 'glass-interactive', `project-card--${project.accent}`]}>
+            <div class="project-glow" aria-hidden="true"></div>
+            <div class="project-main">
+              <div class="project-top">
+                <span class={badgeClass}>{project.status}</span>
+                <span class="project-sub font-mono">{project.subtitle}</span>
+              </div>
+              <h3 class="project-name">{project.name}</h3>
+              <p class="project-desc">{project.description}</p>
+              <ul class="project-points">
+                {project.highlights.map((item) => <li>{item}</li>)}
+              </ul>
+              <div class="project-foot">
+                <div class="stack-row">
+                  {project.stack.map((tech) => <span class="pill font-mono">{tech}</span>)}
+                </div>
+                <div class="project-cta">
+                  {project.liveUrl && (
+                    <a
+                      href={project.liveUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="btn btn--primary"
+                    >
+                      立即访问 ↗
+                    </a>
+                  )}
+                  {project.repoUrl && (
+                    <a
+                      href={project.repoUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class:list={['btn', { 'btn--primary': !project.liveUrl }]}
+                    >
+                      {project.liveUrl ? 'GitHub' : 'GitHub 仓库 ↗'}
+                    </a>
+                  )}
+                </div>
+              </div>
+            </div>
 
-      <a
-        href={firesky.liveUrl || firesky.repoUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        class="project-visual"
-        aria-label="打开 FireSky 朝晚霞观测台"
-      >
-        <img
-          src="/images/cover-alpenglow.svg"
-          alt="FireSky 朝晚霞观测示意"
-          loading="lazy"
-        />
-        <span class="visual-open-badge glass-strong">进入观测台 ↗</span>
-        <div class="project-visual-caption glass-strong">
-          <span class="font-mono">ALPENGLOW ENGINE</span>
-          <span>云层分层 · 太阳高度角 · 端侧预报</span>
-        </div>
-      </a>
-    </article>
+            <a
+              href={primaryUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="project-visual"
+              aria-label={`打开 ${project.name}`}
+            >
+              <img src={project.image} alt={project.imageAlt} loading="lazy" />
+              <span class="visual-open-badge glass-strong">{project.visualBadge}</span>
+              <div class="project-visual-caption glass-strong">
+                <span class="font-mono">{project.visualTitle}</span>
+                <span>{project.visualDesc}</span>
+              </div>
+            </a>
+          </article>
+        );
+      })}
+    </div>
   </section>
 
   <!-- Recent Notes & Photography -->
@@ -321,6 +325,12 @@ const firesky = PROJECTS[0];
   }
 
   /* Project Showcase */
+  .projects-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 1.35rem;
+  }
+
   .project-card {
     border-radius: 26px;
     padding: clamp(1.35rem, 3vw, 2rem);
@@ -341,6 +351,14 @@ const firesky = PROJECTS[0];
     border-radius: 9999px;
     background: radial-gradient(circle, var(--accent-soft) 0%, transparent 70%);
     pointer-events: none;
+  }
+
+  .project-card--sky .project-glow {
+    background: radial-gradient(circle, var(--sky-soft) 0%, transparent 70%);
+  }
+
+  .project-card--sky .project-visual-caption span:first-child {
+    color: var(--sky);
   }
 
   .project-top {

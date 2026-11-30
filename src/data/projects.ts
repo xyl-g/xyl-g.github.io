@@ -8,6 +8,11 @@ export interface ProjectItem {
   stack: string[];
   liveUrl?: string;
   repoUrl?: string;
+  image: string;
+  imageAlt: string;
+  visualBadge: string;
+  visualTitle: string;
+  visualDesc: string;
   accent: 'sunset' | 'alpine' | 'sky';
 }
 
@@ -27,6 +32,32 @@ export const PROJECTS: ProjectItem[] = [
     stack: ['Rust', 'iOS', 'Android', 'Meteorology'],
     liveUrl: 'https://xyl-g.github.io/FireSky/',
     repoUrl: 'https://github.com/xyl-g',
+    image: '/images/cover-alpenglow.svg',
+    imageAlt: 'FireSky 朝晚霞观测示意',
+    visualBadge: '进入观测台 ↗',
+    visualTitle: 'ALPENGLOW ENGINE',
+    visualDesc: '云层分层 · 太阳高度角 · 端侧预报',
     accent: 'sunset',
+  },
+  {
+    id: 'nikon-pill',
+    name: 'Nikon-Pill',
+    subtitle: 'Native Desktop Firmware Patch Builder',
+    status: '开源桌面工具',
+    description:
+      '面向 Nikon Z8 的原生桌面固件补丁构建工具。以 Rust 核心驱动，分别提供 macOS（SwiftUI）与 Windows（WinUI 3）原生界面，一站式整合 NikonFirmwarePatch 与 Fenestra 补丁流程，告别繁琐的命令行脚本。',
+    highlights: [
+      'Rust 核心引擎 + SwiftUI（macOS）/ WinUI 3（Windows）双端原生界面',
+      '支持 NikonFirmwarePatch（NFP）与 Fenestra 固件补丁构建流程',
+      '打包内置所需发布资源并支持应用内更新，交互简洁克制',
+    ],
+    stack: ['Rust', 'SwiftUI', 'WinUI 3', 'Nikon Z8'],
+    repoUrl: 'https://github.com/xyl-g/Nikon-Pill',
+    image: '/images/cover-nikon-pill.svg',
+    imageAlt: 'Nikon-Pill 固件补丁工具示意',
+    visualBadge: '查看仓库 ↗',
+    visualTitle: 'FIRMWARE PATCH BUILDER',
+    visualDesc: 'Rust Core · SwiftUI · WinUI 3 · Z8',
+    accent: 'sky',
   },
 ];
