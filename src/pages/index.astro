@@ -36,9 +36,14 @@ const firesky = PROJECTS[0];
         这里是 {SITE.author} 的个人主页，用来长期安放摄影笔记、山野徒步轨迹、轻量化装备清单，以及我正在打磨的独立项目。
       </p>
       <div class="hero-actions">
-        <a href="/notes" class="btn btn--primary">浏览摄影与笔记</a>
-        <a href="/hikes" class="btn">查看徒步轨迹</a>
-        <a href="/gear" class="btn">打开装备库</a>
+        {firesky.liveUrl && (
+          <a href={firesky.liveUrl} target="_blank" rel="noopener noreferrer" class="btn btn--primary">
+            打开 FireSky 观测台 ↗
+          </a>
+        )}
+        <a href="/notes" class="btn">摄影与笔记</a>
+        <a href="/hikes" class="btn">徒步轨迹</a>
+        <a href="/gear" class="btn">装备库</a>
       </div>
     </div>
 
@@ -90,32 +95,49 @@ const firesky = PROJECTS[0];
           <div class="stack-row">
             {firesky.stack.map((tech) => <span class="pill font-mono">{tech}</span>)}
           </div>
-          {
-            firesky.repoUrl && (
+          <div class="project-cta">
+            {firesky.liveUrl && (
+              <a
+                href={firesky.liveUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn--primary"
+              >
+                立即访问 ↗
+              </a>
+            )}
+            {firesky.repoUrl && (
               <a
                 href={firesky.repoUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 class="btn"
               >
-                关注进展 ↗
+                GitHub
               </a>
-            )
-          }
+            )}
+          </div>
         </div>
       </div>
 
-      <div class="project-visual">
+      <a
+        href={firesky.liveUrl || firesky.repoUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="project-visual"
+        aria-label="打开 FireSky 朝晚霞观测台"
+      >
         <img
           src="/images/cover-alpenglow.svg"
           alt="FireSky 朝晚霞观测示意"
           loading="lazy"
         />
+        <span class="visual-open-badge glass-strong">进入观测台 ↗</span>
         <div class="project-visual-caption glass-strong">
           <span class="font-mono">ALPENGLOW ENGINE</span>
           <span>云层分层 · 太阳高度角 · 端侧预报</span>
         </div>
-      </div>
+      </a>
     </article>
   </section>
 
@@ -370,8 +392,16 @@ const firesky = PROJECTS[0];
     gap: 0.45rem;
   }
 
+  .project-cta {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    flex-wrap: wrap;
+  }
+
   .project-visual {
     position: relative;
+    display: block;
     border-radius: 18px;
     overflow: hidden;
     border: 1px solid var(--glass-border);
@@ -382,6 +412,22 @@ const firesky = PROJECTS[0];
     width: 100%;
     height: 100%;
     object-fit: cover;
+    transition: transform 0.45s ease;
+  }
+
+  .project-visual:hover img {
+    transform: scale(1.04);
+  }
+
+  .visual-open-badge {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    padding: 0.3rem 0.72rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--text-primary);
   }
 
   .project-visual-caption {
